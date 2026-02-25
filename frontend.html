@@ -1,0 +1,1611 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuQuiz - Adaptive Learning System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            'display': ['Space Grotesk', 'sans-serif'],
+            'mono': ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'Space Grotesk', sans-serif; }
+   
+    .gradient-bg {
+      background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0284c7 100%);
+    }
+   
+    .dark .gradient-bg {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+    }
+   
+    .glass {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+   
+    .dark .glass {
+      background: rgba(30, 41, 59, 0.95);
+    }
+   
+    .card-shadow {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    }
+   
+    .dark .card-shadow {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+    }
+   
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(14, 165, 233, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(14, 165, 233, 0.6); }
+    }
+   
+    .pulse-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+   
+    @keyframes slide-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+   
+    .slide-up {
+      animation: slide-up 0.5s ease-out forwards;
+    }
+   
+    @keyframes flip {
+      0% { transform: rotateY(0deg); }
+      100% { transform: rotateY(180deg); }
+    }
+   
+    .flashcard-container {
+      perspective: 1000px;
+    }
+   
+    .flashcard-inner {
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+   
+    .flashcard-inner.flipped {
+      transform: rotateY(180deg);
+    }
+   
+    .flashcard-front, .flashcard-back {
+      backface-visibility: hidden;
+    }
+   
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+   
+    @keyframes confetti {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100px) rotate(720deg); opacity: 0; }
+    }
+   
+    .confetti {
+      animation: confetti 1s ease-out forwards;
+    }
+   
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+   
+    .shake {
+      animation: shake 0.3s ease-in-out;
+    }
+   
+    .heatmap-cell {
+      transition: all 0.3s ease;
+    }
+   
+    .heatmap-cell:hover {
+      transform: scale(1.1);
+      z-index: 10;
+    }
+   
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+   
+    .spin-slow {
+      animation: spin-slow 2s linear infinite;
+    }
+   
+    .progress-ring {
+      transition: stroke-dashoffset 0.5s ease;
+    }
+   
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+   
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+   
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+   
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+   
+    .toast {
+      animation: slide-up 0.3s ease-out;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full overflow-auto bg-slate-100 dark:bg-slate-900 transition-colors duration-300">
+  <div id="app" class="h-full w-full flex"><!-- Sidebar -->
+   <aside id="sidebar" class="fixed lg:relative z-40 h-full w-64 glass card-shadow flex-shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
+    <div class="p-6 border-b border-slate-200 dark:border-slate-700">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center">
+       <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+       </svg>
+      </div>
+      <div>
+       <h1 id="app-title" class="font-bold text-lg text-slate-800 dark:text-white">DocuQuiz</h1>
+       <p id="app-tagline" class="text-xs text-slate-500 dark:text-slate-400">Smart Learning</p>
+      </div>
+     </div>
+    </div>
+    <nav class="p-4 space-y-2"><button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 bg-brand-500 text-white">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+      </svg><span class="font-medium">Dashboard</span> </button> <button onclick="navigateTo('upload')" data-nav="upload" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+      </svg><span class="font-medium">Upload Material</span> </button> <button onclick="navigateTo('quizzes')" data-nav="quizzes" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+      </svg><span class="font-medium">Quizzes</span> </button> <button onclick="navigateTo('flashcards')" data-nav="flashcards" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+      </svg><span class="font-medium">Flashcards</span> </button> <button onclick="navigateTo('drill')" data-nav="drill" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+      </svg><span class="font-medium">Weak Area Drill</span> </button> <button onclick="navigateTo('reports')" data-nav="reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg><span class="font-medium">Reports</span> </button>
+    </nav><!-- User Stats -->
+    <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-slate-200 dark:border-slate-700">
+     <div class="glass rounded-xl p-4">
+      <div class="flex items-center gap-3 mb-3">
+       <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold"><span id="user-level">1</span>
+       </div>
+       <div class="flex-1">
+        <p class="text-sm font-medium text-slate-800 dark:text-white">Scholar</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400"><span id="user-xp">0</span> XP</p>
+       </div>
+      </div>
+      <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+       <div id="xp-progress" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><span id="xp-to-next">100</span> XP to next level</p>
+     </div>
+    </div>
+   </aside><!-- Main Content -->
+   <main class="flex-1 h-full overflow-auto"><!-- Mobile Header -->
+    <div class="lg:hidden sticky top-0 z-30 glass p-4 flex items-center justify-between"><button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg class="w-6 h-6 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+      </svg></button>
+     <h1 class="font-bold text-slate-800 dark:text-white">DocuQuiz</h1><button onclick="toggleDarkMode()" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700">
+      <svg id="theme-icon-mobile" class="w-6 h-6 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+      </svg></button>
+    </div><!-- Page Content -->
+    <div id="page-content" class="p-4 lg:p-8"><!-- Dashboard View -->
+     <div id="view-dashboard" class="view">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between mb-8 gap-4">
+       <div>
+        <h2 id="welcome-text" class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white">Welcome back, Scholar!</h2>
+        <p class="text-slate-500 dark:text-slate-400 mt-1">Track your learning progress and master new topics</p>
+       </div><button onclick="toggleDarkMode()" class="hidden lg:flex items-center gap-2 px-4 py-2 rounded-xl glass card-shadow hover:scale-105 transition-transform">
+        <svg id="theme-icon" class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+        </svg><span class="text-sm font-medium text-slate-600 dark:text-slate-300">Toggle Theme</span> </button>
+      </div><!-- Stats Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+       <div class="glass rounded-2xl p-4 lg:p-6 card-shadow slide-up" style="animation-delay: 0.1s">
+        <div class="flex items-center gap-3 mb-3">
+         <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+          <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+          </svg>
+         </div><span class="text-sm text-slate-500 dark:text-slate-400">Questions</span>
+        </div>
+        <p id="stat-questions" class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white">0</p>
+       </div>
+       <div class="glass rounded-2xl p-4 lg:p-6 card-shadow slide-up" style="animation-delay: 0.2s">
+        <div class="flex items-center gap-3 mb-3">
+         <div class="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+          <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+         </div><span class="text-sm text-slate-500 dark:text-slate-400">Accuracy</span>
+        </div>
+        <p id="stat-accuracy" class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white">0%</p>
+       </div>
+       <div class="glass rounded-2xl p-4 lg:p-6 card-shadow slide-up" style="animation-delay: 0.3s">
+        <div class="flex items-center gap-3 mb-3">
+         <div class="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+          <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"></path>
+          </svg>
+         </div><span class="text-sm text-slate-500 dark:text-slate-400">Streak</span>
+        </div>
+        <p id="stat-streak" class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white">0 🔥</p>
+       </div>
+       <div class="glass rounded-2xl p-4 lg:p-6 card-shadow slide-up" style="animation-delay: 0.4s">
+        <div class="flex items-center gap-3 mb-3">
+         <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+          <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+          </svg>
+         </div><span class="text-sm text-slate-500 dark:text-slate-400">Flashcards</span>
+        </div>
+        <p id="stat-flashcards" class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white">0</p>
+       </div>
+      </div><!-- Mastery Heatmap -->
+      <div class="glass rounded-2xl p-6 card-shadow mb-8 slide-up" style="animation-delay: 0.5s">
+       <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-4">Topic Mastery Heatmap</h3>
+       <div id="heatmap-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div class="text-center text-slate-400 dark:text-slate-500 py-8 col-span-full">
+         <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+         </svg>
+         <p>Upload materials and take quizzes to see your mastery heatmap</p>
+        </div>
+       </div>
+      </div><!-- Quick Actions -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 slide-up" style="animation-delay: 0.6s"><button onclick="navigateTo('upload')" class="glass rounded-2xl p-6 card-shadow hover:scale-105 transition-transform text-left group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+         </svg>
+        </div><h4 class="font-bold text-slate-800 dark:text-white mb-1">Upload New Material</h4><p class="text-sm text-slate-500 dark:text-slate-400">Convert your documents into quizzes</p></button> <button onclick="startQuickQuiz()" class="glass rounded-2xl p-6 card-shadow hover:scale-105 transition-transform text-left group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+         </svg>
+        </div><h4 class="font-bold text-slate-800 dark:text-white mb-1">Quick Quiz</h4><p class="text-sm text-slate-500 dark:text-slate-400">Test yourself with random questions</p></button> <button onclick="navigateTo('drill')" class="glass rounded-2xl p-6 card-shadow hover:scale-105 transition-transform text-left group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+         </svg>
+        </div><h4 class="font-bold text-slate-800 dark:text-white mb-1">Weak Area Drill</h4><p class="text-sm text-slate-500 dark:text-slate-400">Focus on topics you need to improve</p></button>
+      </div><!-- Achievements -->
+      <div class="glass rounded-2xl p-6 card-shadow mt-8 slide-up" style="animation-delay: 0.7s">
+       <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-4">Achievements</h3>
+       <div id="achievements-container" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="achievement-badge text-center p-4 rounded-xl bg-slate-100 dark:bg-slate-800 opacity-50">
+         <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-2xl">🎯</span>
+         </div>
+         <p class="text-xs font-medium text-slate-600 dark:text-slate-400">First Quiz</p>
+        </div>
+        <div class="achievement-badge text-center p-4 rounded-xl bg-slate-100 dark:bg-slate-800 opacity-50">
+         <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-2xl">🔥</span>
+         </div>
+         <p class="text-xs font-medium text-slate-600 dark:text-slate-400">5 Day Streak</p>
+        </div>
+        <div class="achievement-badge text-center p-4 rounded-xl bg-slate-100 dark:bg-slate-800 opacity-50">
+         <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-2xl">📚</span>
+         </div>
+         <p class="text-xs font-medium text-slate-600 dark:text-slate-400">10 Materials</p>
+        </div>
+        <div class="achievement-badge text-center p-4 rounded-xl bg-slate-100 dark:bg-slate-800 opacity-50">
+         <div class="w-12 h-12 mx-auto mb-2 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-2xl">💯</span>
+         </div>
+         <p class="text-xs font-medium text-slate-600 dark:text-slate-400">Perfect Score</p>
+        </div>
+       </div>
+      </div>
+     </div><!-- Upload View -->
+     <div id="view-upload" class="view hidden">
+      <h2 class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white mb-2">Upload Learning Material</h2>
+      <p class="text-slate-500 dark:text-slate-400 mb-8">Upload your documents and let AI generate quizzes and flashcards</p>
+      <div class="glass rounded-2xl p-8 card-shadow mb-8">
+       <div id="upload-zone" class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-8 text-center hover:border-brand-500 transition-colors cursor-pointer" onclick="document.getElementById('file-input').click()"><input type="file" id="file-input" class="hidden" accept=".pdf,.ppt,.pptx,.doc,.docx,.txt" onchange="handleFileUpload(event)">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
+         <svg class="w-8 h-8 text-brand-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+         </svg>
+        </div>
+        <h4 class="font-bold text-slate-800 dark:text-white mb-2">Drop your files here</h4>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">or click to browse</p>
+        <div class="flex flex-wrap justify-center gap-2"><span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300">PDF</span> <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300">PPT</span> <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300">DOCX</span> <span class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300">TXT</span>
+        </div>
+       </div>
+      </div><!-- Processing Status -->
+      <div id="processing-status" class="hidden glass rounded-2xl p-8 card-shadow mb-8">
+       <div class="flex items-center gap-4 mb-6">
+        <div class="w-12 h-12 rounded-xl bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
+         <svg class="w-6 h-6 text-brand-500 spin-slow" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+         </svg>
+        </div>
+        <div class="flex-1">
+         <h4 id="processing-title" class="font-bold text-slate-800 dark:text-white">Processing Document...</h4>
+         <p id="processing-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Analyzing content and extracting key concepts</p>
+        </div>
+       </div>
+       <div class="space-y-3">
+        <div class="flex items-center gap-3">
+         <div id="step-1-icon" class="w-6 h-6 rounded-full bg-brand-500 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white spin-slow" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+          </svg>
+         </div><span id="step-1-text" class="text-sm text-slate-600 dark:text-slate-300">Extracting text content...</span>
+        </div>
+        <div class="flex items-center gap-3">
+         <div id="step-2-icon" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-xs text-slate-400">2</span>
+         </div><span id="step-2-text" class="text-sm text-slate-400">Identifying key concepts</span>
+        </div>
+        <div class="flex items-center gap-3">
+         <div id="step-3-icon" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-xs text-slate-400">3</span>
+         </div><span id="step-3-text" class="text-sm text-slate-400">Generating questions</span>
+        </div>
+        <div class="flex items-center gap-3">
+         <div id="step-4-icon" class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center"><span class="text-xs text-slate-400">4</span>
+         </div><span id="step-4-text" class="text-sm text-slate-400">Creating flashcards</span>
+        </div>
+       </div>
+      </div><!-- Demo Content Generator -->
+      <div class="glass rounded-2xl p-6 card-shadow">
+       <h3 class="font-bold text-slate-800 dark:text-white mb-4">Or Generate Demo Content</h3>
+       <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Try out the platform with pre-generated content from various subjects</p>
+       <div class="grid grid-cols-2 md:grid-cols-3 gap-3"><button onclick="generateDemoContent('Biology')" class="px-4 py-3 rounded-xl bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 font-medium hover:scale-105 transition-transform"> 🧬 Biology </button> <button onclick="generateDemoContent('Mathematics')" class="px-4 py-3 rounded-xl bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium hover:scale-105 transition-transform"> 📐 Mathematics </button> <button onclick="generateDemoContent('History')" class="px-4 py-3 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 font-medium hover:scale-105 transition-transform"> 📜 History </button> <button onclick="generateDemoContent('Physics')" class="px-4 py-3 rounded-xl bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium hover:scale-105 transition-transform"> ⚛️ Physics </button> <button onclick="generateDemoContent('Computer Science')" class="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium hover:scale-105 transition-transform"> 💻 Computer Science </button> <button onclick="generateDemoContent('Chemistry')" class="px-4 py-3 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 font-medium hover:scale-105 transition-transform"> 🧪 Chemistry </button>
+       </div>
+      </div>
+     </div><!-- Quizzes View -->
+     <div id="view-quizzes" class="view hidden">
+      <div id="quiz-list-view">
+       <h2 class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white mb-2">Quizzes</h2>
+       <p class="text-slate-500 dark:text-slate-400 mb-8">Practice and test your knowledge</p><!-- Quiz Settings -->
+       <div class="glass rounded-2xl p-6 card-shadow mb-6">
+        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Quiz Settings</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+         <div><label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">Difficulty</label> <select id="quiz-difficulty" class="w-full px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-white border-0 focus:ring-2 focus:ring-brand-500"> <option value="all">All Levels</option> <option value="easy">Easy</option> <option value="medium">Medium</option> <option value="hard">Hard</option> </select>
+         </div>
+         <div><label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">Topic</label> <select id="quiz-topic" class="w-full px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-white border-0 focus:ring-2 focus:ring-brand-500"> <option value="all">All Topics</option> </select>
+         </div>
+         <div><label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-2">Questions</label> <select id="quiz-count" class="w-full px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-white border-0 focus:ring-2 focus:ring-brand-500"> <option value="5">5 Questions</option> <option value="10" selected>10 Questions</option> <option value="20">20 Questions</option> </select>
+         </div>
+        </div>
+        <div class="flex items-center gap-4 mt-4"><label class="flex items-center gap-2 cursor-pointer"> <input type="checkbox" id="timed-mode" class="w-5 h-5 rounded text-brand-500 focus:ring-brand-500"> <span class="text-sm text-slate-600 dark:text-slate-400">Timed Mode (30s per question)</span> </label>
+        </div><button onclick="startQuiz()" class="mt-6 w-full md:w-auto px-8 py-3 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 text-white font-medium hover:scale-105 transition-transform"> Start Quiz </button>
+       </div><!-- Available Questions -->
+       <div class="glass rounded-2xl p-6 card-shadow">
+        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Available Questions</h3>
+        <div id="questions-list" class="space-y-3">
+         <div class="text-center text-slate-400 dark:text-slate-500 py-8">
+          <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+          </svg>
+          <p>No questions yet. Upload materials to generate quizzes!</p>
+         </div>
+        </div>
+       </div>
+      </div><!-- Active Quiz View -->
+      <div id="quiz-active-view" class="hidden">
+       <div class="flex items-center justify-between mb-6"><button onclick="endQuiz()" class="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+         </svg><span>Exit Quiz</span> </button>
+        <div class="flex items-center gap-4">
+         <div id="quiz-timer" class="hidden px-4 py-2 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-mono font-bold">
+          00:30
+         </div>
+         <div class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"><span id="quiz-progress">1</span> / <span id="quiz-total">10</span>
+         </div>
+        </div>
+       </div><!-- Question Card -->
+       <div id="question-card" class="glass rounded-2xl p-6 lg:p-8 card-shadow mb-6">
+        <div class="flex items-center gap-2 mb-4"><span id="question-difficulty-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400">Easy</span> <span id="question-topic-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">Topic</span>
+        </div>
+        <h3 id="question-text" class="text-xl lg:text-2xl font-bold text-slate-800 dark:text-white mb-6">Question text goes here?</h3>
+        <div id="options-container" class="space-y-3"><!-- Options will be inserted here -->
+        </div>
+       </div><!-- Feedback -->
+       <div id="quiz-feedback" class="hidden glass rounded-2xl p-6 card-shadow">
+        <div id="feedback-content" class="flex items-center gap-4"><!-- Feedback content -->
+        </div>
+       </div><!-- Streak Indicator -->
+       <div class="flex justify-center">
+        <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-orange-100 dark:bg-orange-900/30"><span class="text-orange-500">🔥</span> <span id="current-streak" class="font-bold text-orange-600 dark:text-orange-400">0</span> <span class="text-sm text-orange-500">streak</span>
+        </div>
+       </div>
+      </div><!-- Quiz Results View -->
+      <div id="quiz-results-view" class="hidden">
+       <div class="glass rounded-2xl p-8 card-shadow text-center mb-8">
+        <div id="results-icon" class="w-20 h-20 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center"><span class="text-4xl">🎉</span>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Quiz Complete!</h2>
+        <p id="results-message" class="text-slate-500 dark:text-slate-400">Great job on completing the quiz!</p>
+       </div>
+       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="glass rounded-xl p-4 card-shadow text-center">
+         <p class="text-3xl font-bold text-slate-800 dark:text-white" id="result-score">0%</p>
+         <p class="text-sm text-slate-500 dark:text-slate-400">Accuracy</p>
+        </div>
+        <div class="glass rounded-xl p-4 card-shadow text-center">
+         <p class="text-3xl font-bold text-green-500" id="result-correct">0</p>
+         <p class="text-sm text-slate-500 dark:text-slate-400">Correct</p>
+        </div>
+        <div class="glass rounded-xl p-4 card-shadow text-center">
+         <p class="text-3xl font-bold text-red-500" id="result-incorrect">0</p>
+         <p class="text-sm text-slate-500 dark:text-slate-400">Incorrect</p>
+        </div>
+        <div class="glass rounded-xl p-4 card-shadow text-center">
+         <p class="text-3xl font-bold text-amber-500" id="result-xp">+0</p>
+         <p class="text-sm text-slate-500 dark:text-slate-400">XP Earned</p>
+        </div>
+       </div>
+       <div class="flex flex-col sm:flex-row gap-4 justify-center"><button onclick="retryQuiz()" class="px-8 py-3 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 text-white font-medium hover:scale-105 transition-transform"> Try Again </button> <button onclick="showQuizList()" class="px-8 py-3 rounded-xl glass card-shadow text-slate-600 dark:text-slate-300 font-medium hover:scale-105 transition-transform"> Back to Quizzes </button>
+       </div>
+      </div>
+     </div><!-- Flashcards View -->
+     <div id="view-flashcards" class="view hidden">
+      <h2 class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white mb-2">Flashcards</h2>
+      <p class="text-slate-500 dark:text-slate-400 mb-8">Review and memorize key concepts</p>
+      <div id="flashcard-deck" class="hidden">
+       <div class="flex items-center justify-between mb-6"><button onclick="showFlashcardList()" class="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+         </svg><span>Exit Study</span> </button>
+        <div class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"><span id="flashcard-progress">1</span> / <span id="flashcard-total">10</span>
+        </div>
+       </div>
+       <div class="flashcard-container max-w-lg mx-auto mb-8" style="height: 300px;">
+        <div id="flashcard-inner" class="flashcard-inner relative w-full h-full cursor-pointer" onclick="flipCard()">
+         <div class="flashcard-front absolute w-full h-full glass rounded-2xl card-shadow p-8 flex flex-col items-center justify-center">
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-2">Question</p>
+          <p id="flashcard-question" class="text-xl font-bold text-slate-800 dark:text-white text-center">Flashcard question goes here</p>
+          <p class="text-sm text-slate-400 mt-4">Click to flip</p>
+         </div>
+         <div class="flashcard-back absolute w-full h-full glass rounded-2xl card-shadow p-8 flex flex-col items-center justify-center bg-gradient-to-br from-brand-500 to-brand-600">
+          <p class="text-sm text-white/70 mb-2">Answer</p>
+          <p id="flashcard-answer" class="text-xl font-bold text-white text-center">Flashcard answer goes here</p>
+         </div>
+        </div>
+       </div>
+       <div class="flex justify-center gap-4"><button onclick="markFlashcard('hard')" class="px-6 py-3 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-medium hover:scale-105 transition-transform"> 😰 Hard </button> <button onclick="markFlashcard('medium')" class="px-6 py-3 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 font-medium hover:scale-105 transition-transform"> 🤔 Medium </button> <button onclick="markFlashcard('easy')" class="px-6 py-3 rounded-xl bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 font-medium hover:scale-105 transition-transform"> 😊 Easy </button>
+       </div>
+      </div>
+      <div id="flashcard-list">
+       <div class="glass rounded-2xl p-6 card-shadow mb-6">
+        <div class="flex items-center justify-between mb-4">
+         <h3 class="font-bold text-slate-800 dark:text-white">Due for Review</h3><span id="due-count" class="px-3 py-1 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 text-sm font-medium">0 cards</span>
+        </div><button onclick="startFlashcardStudy()" class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 text-white font-medium hover:scale-105 transition-transform"> Start Study Session </button>
+       </div>
+       <div id="flashcards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="text-center text-slate-400 dark:text-slate-500 py-8 col-span-full">
+         <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+         </svg>
+         <p>No flashcards yet. Upload materials to generate flashcards!</p>
+        </div>
+       </div>
+      </div>
+     </div><!-- Drill View -->
+     <div id="view-drill" class="view hidden">
+      <h2 class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white mb-2">Weak Area Drill</h2>
+      <p class="text-slate-500 dark:text-slate-400 mb-8">Focus on topics that need improvement</p>
+      <div id="weak-topics-list" class="space-y-4 mb-8">
+       <div class="text-center text-slate-400 dark:text-slate-500 py-8">
+        <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+        </svg>
+        <p>Complete some quizzes to identify weak areas!</p>
+       </div>
+      </div>
+      <div class="glass rounded-2xl p-6 card-shadow">
+       <h3 class="font-bold text-slate-800 dark:text-white mb-4">Drill Tips</h3>
+       <ul class="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+        <li class="flex items-start gap-2"><span class="text-brand-500">•</span> <span>Focus on one weak topic at a time for better retention</span></li>
+        <li class="flex items-start gap-2"><span class="text-brand-500">•</span> <span>Take breaks between drill sessions to avoid fatigue</span></li>
+        <li class="flex items-start gap-2"><span class="text-brand-500">•</span> <span>Review flashcards for topics you find difficult</span></li>
+       </ul>
+      </div>
+     </div><!-- Reports View -->
+     <div id="view-reports" class="view hidden">
+      <h2 class="text-2xl lg:text-3xl font-bold text-slate-800 dark:text-white mb-2">Reports &amp; Analytics</h2>
+      <p class="text-slate-500 dark:text-slate-400 mb-8">Track your learning progress over time</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+       <div class="glass rounded-2xl p-6 card-shadow">
+        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Overall Progress</h3>
+        <div class="flex items-center justify-center mb-4">
+         <svg class="w-40 h-40" viewbox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#e2e8f0" stroke-width="8" class="dark:stroke-slate-700" /> <circle id="progress-circle" cx="50" cy="50" r="45" fill="none" stroke="#0ea5e9" stroke-width="8" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283" transform="rotate(-90 50 50)" class="progress-ring" /> <text x="50" y="50" text-anchor="middle" dy="0.35em" class="text-2xl font-bold fill-slate-800 dark:fill-white" id="progress-percent">
+           0%
+          </text>
+         </svg>
+        </div>
+        <div class="grid grid-cols-2 gap-4 text-center">
+         <div>
+          <p class="text-2xl font-bold text-slate-800 dark:text-white" id="report-questions-answered">0</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Questions Answered</p>
+         </div>
+         <div>
+          <p class="text-2xl font-bold text-slate-800 dark:text-white" id="report-study-sessions">0</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Study Sessions</p>
+         </div>
+        </div>
+       </div>
+       <div class="glass rounded-2xl p-6 card-shadow">
+        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Topic Performance</h3>
+        <div id="topic-performance-list" class="space-y-3 max-h-64 overflow-y-auto">
+         <div class="text-center text-slate-400 dark:text-slate-500 py-4">
+          <p class="text-sm">No performance data yet</p>
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="glass rounded-2xl p-6 card-shadow">
+       <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-slate-800 dark:text-white">Download Report</h3>
+       </div>
+       <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Generate a comprehensive PDF report of your learning progress</p><button onclick="generateReport()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 text-white font-medium hover:scale-105 transition-transform flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+        </svg> Generate PDF Report </button>
+      </div>
+     </div>
+    </div>
+   </main>
+  </div><!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div><!-- Mobile Overlay -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+  <script>
+    // App State
+    let allData = [];
+    let currentView = 'dashboard';
+    let userXP = 0;
+    let userLevel = 1;
+    let currentStreak = 0;
+    let studySessions = 0;
+    let questionsAnswered = 0;
+   
+    // Quiz State
+    let quizQuestions = [];
+    let currentQuestionIndex = 0;
+    let quizScore = 0;
+    let quizTimer = null;
+    let timedMode = false;
+    let timeRemaining = 30;
+   
+    // Flashcard State
+    let flashcardDeck = [];
+    let currentFlashcardIndex = 0;
+    let isCardFlipped = false;
+   
+    // Config
+    const defaultConfig = {
+      app_title: 'DocuQuiz',
+      tagline: 'Smart Learning, Better Results',
+      welcome_message: 'Welcome back, Scholar!',
+      background_color: '#f1f5f9',
+      surface_color: '#ffffff',
+      text_color: '#1e293b',
+      primary_action_color: '#0ea5e9',
+      secondary_action_color: '#64748b'
+    };
+   
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+          document.getElementById('app-tagline').textContent = config.tagline || defaultConfig.tagline;
+          document.getElementById('welcome-text').textContent = config.welcome_message || defaultConfig.welcome_message;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => window.elementSdk.setConfig({ background_color: value })
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => window.elementSdk.setConfig({ surface_color: value })
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => window.elementSdk.setConfig({ text_color: value })
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => window.elementSdk.setConfig({ primary_action_color: value })
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => window.elementSdk.setConfig({ secondary_action_color: value })
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['app_title', config.app_title || defaultConfig.app_title],
+          ['tagline', config.tagline || defaultConfig.tagline],
+          ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+        ])
+      });
+    }
+   
+    // Initialize Data SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        allData = data;
+        updateDashboard();
+        updateQuizList();
+        updateFlashcardList();
+        updateWeakTopics();
+        updateReports();
+      }
+    };
+   
+    if (window.dataSdk) {
+      window.dataSdk.init(dataHandler);
+    }
+   
+    // Navigation
+    function navigateTo(view) {
+      currentView = view;
+      document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+     
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-brand-500', 'text-white');
+        btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
+      });
+     
+      const activeBtn = document.querySelector(`[data-nav="${view}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-brand-500', 'text-white');
+        activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
+      }
+     
+      // Close mobile sidebar
+      if (window.innerWidth < 1024) {
+        closeSidebar();
+      }
+    }
+   
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    }
+   
+    function closeSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      sidebar.classList.add('-translate-x-full');
+      overlay.classList.add('hidden');
+    }
+   
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      localStorage.setItem('darkMode', isDark);
+      updateThemeIcons();
+    }
+   
+    function updateThemeIcons() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const sunPath = 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z';
+      const moonPath = 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z';
+     
+      ['theme-icon', 'theme-icon-mobile'].forEach(id => {
+        const icon = document.getElementById(id);
+        if (icon) {
+          icon.querySelector('path').setAttribute('d', isDark ? sunPath : moonPath);
+        }
+      });
+    }
+   
+    // Toast Notifications
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-green-500',
+        error: 'bg-red-500',
+        info: 'bg-brand-500',
+        warning: 'bg-amber-500'
+      };
+     
+      toast.className = `toast px-4 py-3 rounded-xl text-white font-medium ${colors[type]} shadow-lg`;
+      toast.textContent = message;
+      container.appendChild(toast);
+     
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100px)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+   
+    // Demo Content Generation
+    const demoContent = {
+      'Biology': [
+        { q: 'What is the powerhouse of the cell?', a: 'Mitochondria', options: ['Nucleus', 'Mitochondria', 'Ribosome', 'Golgi Body'] },
+        { q: 'What is DNA?', a: 'Deoxyribonucleic acid', options: ['Deoxyribonucleic acid', 'Ribonucleic acid', 'Protein', 'Lipid'] },
+        { q: 'Which organelle is responsible for photosynthesis?', a: 'Chloroplast', options: ['Mitochondria', 'Chloroplast', 'Nucleus', 'Vacuole'] },
+        { q: 'What is the basic unit of life?', a: 'Cell', options: ['Atom', 'Cell', 'Tissue', 'Organ'] },
+        { q: 'Which blood cells fight infection?', a: 'White blood cells', options: ['Red blood cells', 'White blood cells', 'Platelets', 'Plasma'] }
+      ],
+      'Mathematics': [
+        { q: 'What is the derivative of x²?', a: '2x', options: ['x', '2x', 'x²', '2'] },
+        { q: 'What is the value of π (pi) approximately?', a: '3.14159', options: ['2.71828', '3.14159', '1.41421', '1.61803'] },
+        { q: 'What is the Pythagorean theorem?', a: 'a² + b² = c²', options: ['a + b = c', 'a² + b² = c²', 'a × b = c', 'a - b = c'] },
+        { q: 'What is the integral of 1/x?', a: 'ln|x| + C', options: ['x + C', 'ln|x| + C', '1/x² + C', 'e^x + C'] },
+        { q: 'What is 0! (zero factorial)?', a: '1', options: ['0', '1', 'Undefined', 'Infinity'] }
+      ],
+      'History': [
+        { q: 'In which year did World War II end?', a: '1945', options: ['1943', '1944', '1945', '1946'] },
+        { q: 'Who was the first President of the United States?', a: 'George Washington', options: ['Thomas Jefferson', 'George Washington', 'Abraham Lincoln', 'John Adams'] },
+        { q: 'The French Revolution began in which year?', a: '1789', options: ['1776', '1789', '1799', '1804'] },
+        { q: 'Who built the Great Wall of China?', a: 'Multiple Chinese dynasties', options: ['Qin Dynasty only', 'Han Dynasty only', 'Multiple Chinese dynasties', 'Mongol Empire'] },
+        { q: 'When did the Roman Empire fall?', a: '476 AD', options: ['410 AD', '455 AD', '476 AD', '500 AD'] }
+      ],
+      'Physics': [
+        { q: 'What is Newton\'s first law of motion?', a: 'Law of Inertia', options: ['Law of Inertia', 'Law of Acceleration', 'Law of Action-Reaction', 'Law of Gravity'] },
+        { q: 'What is the speed of light in a vacuum?', a: '299,792,458 m/s', options: ['299,792,458 m/s', '300,000,000 m/s', '186,000 miles/s', '340 m/s'] },
+        { q: 'What is E=mc² known as?', a: 'Mass-energy equivalence', options: ['Theory of Relativity', 'Mass-energy equivalence', 'Quantum mechanics', 'Thermodynamics'] },
+        { q: 'What force keeps planets in orbit?', a: 'Gravity', options: ['Magnetism', 'Gravity', 'Friction', 'Centrifugal force'] },
+        { q: 'What is the unit of electrical resistance?', a: 'Ohm', options: ['Volt', 'Ampere', 'Ohm', 'Watt'] }
+      ],
+      'Computer Science': [
+        { q: 'What does CPU stand for?', a: 'Central Processing Unit', options: ['Central Processing Unit', 'Computer Personal Unit', 'Central Program Utility', 'Core Processing Unit'] },
+        { q: 'What is the time complexity of binary search?', a: 'O(log n)', options: ['O(n)', 'O(log n)', 'O(n²)', 'O(1)'] },
+        { q: 'What does HTML stand for?', a: 'HyperText Markup Language', options: ['HyperText Markup Language', 'High Tech Modern Language', 'Hyper Transfer Markup Language', 'Home Tool Markup Language'] },
+        { q: 'What is the base of the binary number system?', a: '2', options: ['2', '8', '10', '16'] },
+        { q: 'What data structure uses LIFO?', a: 'Stack', options: ['Queue', 'Stack', 'Array', 'Linked List'] }
+      ],
+      'Chemistry': [
+        { q: 'What is the chemical symbol for gold?', a: 'Au', options: ['Go', 'Gd', 'Au', 'Ag'] },
+        { q: 'What is the pH of pure water?', a: '7', options: ['0', '7', '14', '1'] },
+        { q: 'How many elements are in the periodic table?', a: '118', options: ['92', '103', '118', '120'] },
+        { q: 'What is the most abundant gas in Earth\'s atmosphere?', a: 'Nitrogen', options: ['Oxygen', 'Nitrogen', 'Carbon dioxide', 'Argon'] },
+        { q: 'What is H₂O commonly known as?', a: 'Water', options: ['Hydrogen peroxide', 'Water', 'Heavy water', 'Hydroxide'] }
+      ]
+    };
+   
+    async function generateDemoContent(topic) {
+      if (allData.length >= 999) {
+        showToast('Maximum storage limit reached. Please delete some items first.', 'warning');
+        return;
+      }
+     
+      const questions = demoContent[topic];
+      if (!questions) return;
+     
+      showProcessingStatus();
+     
+      for (let i = 0; i < questions.length; i++) {
+        if (allData.length >= 999) break;
+       
+        await updateProcessingStep(i + 1);
+       
+        const q = questions[i];
+        const difficulty = ['easy', 'medium', 'hard'][Math.floor(Math.random() * 3)];
+       
+        // Create question
+        const questionData = {
+          type: 'question',
+          userId: 'demo-user',
+          questionText: q.q,
+          correctAnswer: q.a,
+          options: JSON.stringify(q.options),
+          topic: topic,
+          difficulty: difficulty,
+          masteryLevel: 0,
+          nextReviewDate: new Date().toISOString(),
+          timesCorrect: 0,
+          timesIncorrect: 0,
+          easeFactor: 2.5,
+          interval: 1,
+          isFlashcard: false,
+          flashcardAnswer: '',
+          createdAt: new Date().toISOString(),
+          lastAttemptAt: '',
+          xpEarned: 0,
+          documentName: `${topic} Demo`
+        };
+       
+        if (window.dataSdk) {
+          await window.dataSdk.create(questionData);
+        }
+       
+        // Create flashcard
+        if (allData.length < 999) {
+          const flashcardData = {
+            type: 'flashcard',
+            userId: 'demo-user',
+            questionText: q.q,
+            correctAnswer: '',
+            options: '',
+            topic: topic,
+            difficulty: difficulty,
+            masteryLevel: 0,
+            nextReviewDate: new Date().toISOString(),
+            timesCorrect: 0,
+            timesIncorrect: 0,
+            easeFactor: 2.5,
+            interval: 1,
+            isFlashcard: true,
+            flashcardAnswer: q.a,
+            createdAt: new Date().toISOString(),
+            lastAttemptAt: '',
+            xpEarned: 0,
+            documentName: `${topic} Demo`
+          };
+         
+          if (window.dataSdk) {
+            await window.dataSdk.create(flashcardData);
+          }
+        }
+       
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+     
+      hideProcessingStatus();
+      showToast(`Generated ${topic} content successfully!`, 'success');
+      addXP(50);
+    }
+   
+    function showProcessingStatus() {
+      document.getElementById('processing-status').classList.remove('hidden');
+    }
+   
+    function hideProcessingStatus() {
+      document.getElementById('processing-status').classList.add('hidden');
+      resetProcessingSteps();
+    }
+   
+    async function updateProcessingStep(step) {
+      for (let i = 1; i <= 4; i++) {
+        const icon = document.getElementById(`step-${i}-icon`);
+        const text = document.getElementById(`step-${i}-text`);
+       
+        if (i < step) {
+          icon.innerHTML = '<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
+          icon.className = 'w-6 h-6 rounded-full bg-green-500 flex items-center justify-center';
+          text.className = 'text-sm text-green-600 dark:text-green-400';
+        } else if (i === step) {
+          icon.innerHTML = '<svg class="w-4 h-4 text-white spin-slow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>';
+          icon.className = 'w-6 h-6 rounded-full bg-brand-500 flex items-center justify-center';
+          text.className = 'text-sm text-slate-600 dark:text-slate-300';
+        }
+      }
+    }
+   
+    function resetProcessingSteps() {
+      for (let i = 1; i <= 4; i++) {
+        const icon = document.getElementById(`step-${i}-icon`);
+        const text = document.getElementById(`step-${i}-text`);
+        icon.innerHTML = `<span class="text-xs text-slate-400">${i}</span>`;
+        icon.className = 'w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center';
+        text.className = 'text-sm text-slate-400';
+      }
+    }
+   
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (file) {
+        showToast('File upload simulation - generating demo content instead', 'info');
+        generateDemoContent('Biology');
+      }
+    }
+   
+    // Dashboard Updates
+    function updateDashboard() {
+      const questions = allData.filter(d => d.type === 'question');
+      const flashcards = allData.filter(d => d.type === 'flashcard');
+     
+      document.getElementById('stat-questions').textContent = questions.length;
+      document.getElementById('stat-flashcards').textContent = flashcards.length;
+      document.getElementById('stat-streak').textContent = `${currentStreak} 🔥`;
+     
+      // Calculate accuracy
+      let totalCorrect = 0;
+      let totalAttempts = 0;
+      questions.forEach(q => {
+        totalCorrect += q.timesCorrect || 0;
+        totalAttempts += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+      });
+      const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+      document.getElementById('stat-accuracy').textContent = `${accuracy}%`;
+     
+      // Update heatmap
+      updateHeatmap(questions);
+     
+      // Update XP display
+      updateXPDisplay();
+    }
+   
+    function updateHeatmap(questions) {
+      const container = document.getElementById('heatmap-container');
+      const topicStats = {};
+     
+      questions.forEach(q => {
+        if (!topicStats[q.topic]) {
+          topicStats[q.topic] = { correct: 0, total: 0 };
+        }
+        topicStats[q.topic].correct += q.timesCorrect || 0;
+        topicStats[q.topic].total += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+      });
+     
+      if (Object.keys(topicStats).length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-slate-400 dark:text-slate-500 py-8 col-span-full">
+            <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+            </svg>
+            <p>Upload materials and take quizzes to see your mastery heatmap</p>
+          </div>
+        `;
+        return;
+      }
+     
+      container.innerHTML = Object.entries(topicStats).map(([topic, stats]) => {
+        const percentage = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+        const color = percentage >= 70 ? 'bg-green-500' : percentage >= 40 ? 'bg-amber-500' : 'bg-red-500';
+        const bgColor = percentage >= 70 ? 'bg-green-100 dark:bg-green-900/30' : percentage >= 40 ? 'bg-amber-100 dark:bg-amber-900/30' : 'bg-red-100 dark:bg-red-900/30';
+       
+        return `
+          <div class="heatmap-cell ${bgColor} rounded-xl p-4 cursor-pointer" onclick="drillTopic('${topic}')">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-medium text-slate-800 dark:text-white text-sm">${topic}</span>
+              <span class="text-xs font-bold ${percentage >= 70 ? 'text-green-600' : percentage >= 40 ? 'text-amber-600' : 'text-red-600'}">${percentage}%</span>
+            </div>
+            <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full ${color} transition-all duration-500" style="width: ${percentage}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+   
+    function updateXPDisplay() {
+      const xpForLevel = 100 * userLevel;
+      const xpProgress = (userXP % xpForLevel) / xpForLevel * 100;
+     
+      document.getElementById('user-level').textContent = userLevel;
+      document.getElementById('user-xp').textContent = userXP;
+      document.getElementById('xp-progress').style.width = `${xpProgress}%`;
+      document.getElementById('xp-to-next').textContent = xpForLevel - (userXP % xpForLevel);
+    }
+   
+    function addXP(amount) {
+      userXP += amount;
+      const xpForLevel = 100 * userLevel;
+     
+      if (userXP >= xpForLevel * userLevel) {
+        userLevel++;
+        showToast(`🎉 Level Up! You're now level ${userLevel}!`, 'success');
+      }
+     
+      updateXPDisplay();
+    }
+   
+    // Quiz Functions
+    function updateQuizList() {
+      const questions = allData.filter(d => d.type === 'question');
+      const topicSelect = document.getElementById('quiz-topic');
+      const topics = [...new Set(questions.map(q => q.topic))];
+     
+      topicSelect.innerHTML = '<option value="all">All Topics</option>' +
+        topics.map(t => `<option value="${t}">${t}</option>`).join('');
+     
+      const container = document.getElementById('questions-list');
+      if (questions.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-slate-400 dark:text-slate-500 py-8">
+            <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+            <p>No questions yet. Upload materials to generate quizzes!</p>
+          </div>
+        `;
+        return;
+      }
+     
+      container.innerHTML = questions.slice(0, 10).map(q => `
+        <div class="flex items-center gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800">
+          <div class="flex-1">
+            <p class="text-sm text-slate-800 dark:text-white font-medium truncate">${q.questionText}</p>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-xs px-2 py-0.5 rounded-full ${q.difficulty === 'easy' ? 'bg-green-100 text-green-600' : q.difficulty === 'medium' ? 'bg-amber-100 text-amber-600' : 'bg-red-100 text-red-600'}">${q.difficulty}</span>
+              <span class="text-xs text-slate-500">${q.topic}</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-bold ${q.masteryLevel >= 3 ? 'text-green-500' : q.masteryLevel >= 1 ? 'text-amber-500' : 'text-slate-400'}">
+              ${q.masteryLevel >= 3 ? 'Mastered' : q.masteryLevel >= 1 ? 'Learning' : 'New'}
+            </p>
+          </div>
+        </div>
+      `).join('');
+    }
+   
+    function startQuiz() {
+      const difficulty = document.getElementById('quiz-difficulty').value;
+      const topic = document.getElementById('quiz-topic').value;
+      const count = parseInt(document.getElementById('quiz-count').value);
+      timedMode = document.getElementById('timed-mode').checked;
+     
+      let questions = allData.filter(d => d.type === 'question');
+     
+      if (difficulty !== 'all') {
+        questions = questions.filter(q => q.difficulty === difficulty);
+      }
+      if (topic !== 'all') {
+        questions = questions.filter(q => q.topic === topic);
+      }
+     
+      if (questions.length === 0) {
+        showToast('No questions available. Upload some materials first!', 'warning');
+        return;
+      }
+     
+      // Shuffle and limit
+      quizQuestions = questions.sort(() => Math.random() - 0.5).slice(0, Math.min(count, questions.length));
+      currentQuestionIndex = 0;
+      quizScore = 0;
+      currentStreak = 0;
+     
+      document.getElementById('quiz-list-view').classList.add('hidden');
+      document.getElementById('quiz-active-view').classList.remove('hidden');
+      document.getElementById('quiz-results-view').classList.add('hidden');
+     
+      document.getElementById('quiz-total').textContent = quizQuestions.length;
+     
+      if (timedMode) {
+        document.getElementById('quiz-timer').classList.remove('hidden');
+      } else {
+        document.getElementById('quiz-timer').classList.add('hidden');
+      }
+     
+      showQuestion();
+      studySessions++;
+    }
+   
+    function startQuickQuiz() {
+      document.getElementById('quiz-difficulty').value = 'all';
+      document.getElementById('quiz-topic').value = 'all';
+      document.getElementById('quiz-count').value = '10';
+      document.getElementById('timed-mode').checked = false;
+      navigateTo('quizzes');
+      startQuiz();
+    }
+   
+    function showQuestion() {
+      const question = quizQuestions[currentQuestionIndex];
+      if (!question) {
+        showQuizResults();
+        return;
+      }
+     
+      document.getElementById('quiz-progress').textContent = currentQuestionIndex + 1;
+      document.getElementById('question-text').textContent = question.questionText;
+      document.getElementById('question-difficulty-badge').textContent = question.difficulty.charAt(0).toUpperCase() + question.difficulty.slice(1);
+      document.getElementById('question-topic-badge').textContent = question.topic;
+      document.getElementById('current-streak').textContent = currentStreak;
+     
+      // Update difficulty badge color
+      const badge = document.getElementById('question-difficulty-badge');
+      badge.className = `px-3 py-1 rounded-full text-xs font-medium ${
+        question.difficulty === 'easy' ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400' :
+        question.difficulty === 'medium' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400' :
+        'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
+      }`;
+     
+      const options = JSON.parse(question.options);
+      const container = document.getElementById('options-container');
+      container.innerHTML = options.map((opt, i) => `
+        <button onclick="selectAnswer('${opt.replace(/'/g, "\\'")}')" class="option-btn w-full p-4 rounded-xl text-left transition-all duration-200 bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:border-brand-500 border-2 border-transparent">
+          <span class="inline-block w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-700 text-center leading-8 text-sm font-medium mr-3">${String.fromCharCode(65 + i)}</span>
+          <span class="text-slate-800 dark:text-white">${opt}</span>
+        </button>
+      `).join('');
+     
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('question-card').classList.remove('shake');
+     
+      if (timedMode) {
+        startTimer();
+      }
+    }
+   
+    function startTimer() {
+      timeRemaining = 30;
+      updateTimerDisplay();
+     
+      if (quizTimer) clearInterval(quizTimer);
+     
+      quizTimer = setInterval(() => {
+        timeRemaining--;
+        updateTimerDisplay();
+       
+        if (timeRemaining <= 0) {
+          clearInterval(quizTimer);
+          selectAnswer(null);
+        }
+      }, 1000);
+    }
+   
+    function updateTimerDisplay() {
+      const display = document.getElementById('quiz-timer');
+      display.textContent = `00:${timeRemaining.toString().padStart(2, '0')}`;
+     
+      if (timeRemaining <= 10) {
+        display.classList.add('pulse-glow');
+      } else {
+        display.classList.remove('pulse-glow');
+      }
+    }
+   
+    async function selectAnswer(answer) {
+      if (quizTimer) clearInterval(quizTimer);
+     
+      const question = quizQuestions[currentQuestionIndex];
+      const isCorrect = answer === question.correctAnswer;
+     
+      // Update question stats
+      if (window.dataSdk) {
+        const updatedQuestion = { ...question };
+        if (isCorrect) {
+          updatedQuestion.timesCorrect = (updatedQuestion.timesCorrect || 0) + 1;
+          updatedQuestion.masteryLevel = Math.min((updatedQuestion.masteryLevel || 0) + 1, 5);
+          updatedQuestion.interval = Math.round((updatedQuestion.interval || 1) * updatedQuestion.easeFactor);
+        } else {
+          updatedQuestion.timesIncorrect = (updatedQuestion.timesIncorrect || 0) + 1;
+          updatedQuestion.masteryLevel = Math.max((updatedQuestion.masteryLevel || 0) - 1, 0);
+          updatedQuestion.interval = 1;
+        }
+        updatedQuestion.lastAttemptAt = new Date().toISOString();
+        updatedQuestion.nextReviewDate = new Date(Date.now() + updatedQuestion.interval * 24 * 60 * 60 * 1000).toISOString();
+       
+        await window.dataSdk.update(updatedQuestion);
+      }
+     
+      // Visual feedback
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach(btn => {
+        const text = btn.querySelector('span:last-child').textContent;
+        if (text === question.correctAnswer) {
+          btn.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500');
+        } else if (text === answer && !isCorrect) {
+          btn.classList.add('bg-red-100', 'dark:bg-red-900/30', 'border-red-500');
+        }
+        btn.disabled = true;
+      });
+     
+      // Update score and streak
+      if (isCorrect) {
+        quizScore++;
+        currentStreak++;
+        addXP(10 + (question.difficulty === 'hard' ? 10 : question.difficulty === 'medium' ? 5 : 0));
+      } else {
+        currentStreak = 0;
+        document.getElementById('question-card').classList.add('shake');
+      }
+     
+      document.getElementById('current-streak').textContent = currentStreak;
+      questionsAnswered++;
+     
+      // Show feedback
+      const feedback = document.getElementById('quiz-feedback');
+      feedback.classList.remove('hidden');
+      feedback.innerHTML = `
+        <div class="flex items-center gap-4 ${isCorrect ? 'text-green-600' : 'text-red-600'}">
+          <div class="w-12 h-12 rounded-full ${isCorrect ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'} flex items-center justify-center">
+            ${isCorrect ? '<span class="text-2xl">✓</span>' : '<span class="text-2xl">✗</span>'}
+          </div>
+          <div>
+            <p class="font-bold">${isCorrect ? 'Correct!' : 'Incorrect'}</p>
+            <p class="text-sm">${isCorrect ? '+' + (10 + (question.difficulty === 'hard' ? 10 : question.difficulty === 'medium' ? 5 : 0)) + ' XP' : 'The correct answer was: ' + question.correctAnswer}</p>
+          </div>
+        </div>
+        <button onclick="nextQuestion()" class="mt-4 w-full py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 transition-colors">
+          ${currentQuestionIndex < quizQuestions.length - 1 ? 'Next Question' : 'See Results'}
+        </button>
+      `;
+    }
+   
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < quizQuestions.length) {
+        showQuestion();
+      } else {
+        showQuizResults();
+      }
+    }
+   
+    function showQuizResults() {
+      if (quizTimer) clearInterval(quizTimer);
+     
+      document.getElementById('quiz-active-view').classList.add('hidden');
+      document.getElementById('quiz-results-view').classList.remove('hidden');
+     
+      const percentage = Math.round((quizScore / quizQuestions.length) * 100);
+      const xpEarned = quizScore * 10;
+     
+      document.getElementById('result-score').textContent = `${percentage}%`;
+      document.getElementById('result-correct').textContent = quizScore;
+      document.getElementById('result-incorrect').textContent = quizQuestions.length - quizScore;
+      document.getElementById('result-xp').textContent = `+${xpEarned}`;
+     
+      const icon = document.getElementById('results-icon');
+      const message = document.getElementById('results-message');
+     
+      if (percentage >= 80) {
+        icon.innerHTML = '<span class="text-4xl">🎉</span>';
+        icon.className = 'w-20 h-20 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center';
+        message.textContent = 'Excellent work! You\'re mastering this material!';
+      } else if (percentage >= 50) {
+        icon.innerHTML = '<span class="text-4xl">👍</span>';
+        icon.className = 'w-20 h-20 mx-auto mb-4 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center';
+        message.textContent = 'Good effort! Keep practicing to improve!';
+      } else {
+        icon.innerHTML = '<span class="text-4xl">💪</span>';
+        icon.className = 'w-20 h-20 mx-auto mb-4 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center';
+        message.textContent = 'Don\'t give up! Review the material and try again!';
+      }
+    }
+   
+    function retryQuiz() {
+      currentQuestionIndex = 0;
+      quizScore = 0;
+      currentStreak = 0;
+      quizQuestions = quizQuestions.sort(() => Math.random() - 0.5);
+     
+      document.getElementById('quiz-results-view').classList.add('hidden');
+      document.getElementById('quiz-active-view').classList.remove('hidden');
+     
+      showQuestion();
+    }
+   
+    function showQuizList() {
+      document.getElementById('quiz-results-view').classList.add('hidden');
+      document.getElementById('quiz-active-view').classList.add('hidden');
+      document.getElementById('quiz-list-view').classList.remove('hidden');
+    }
+   
+    function endQuiz() {
+      if (quizTimer) clearInterval(quizTimer);
+      showQuizList();
+    }
+   
+    // Flashcard Functions
+    function updateFlashcardList() {
+      const flashcards = allData.filter(d => d.type === 'flashcard');
+      const dueCards = flashcards.filter(f => new Date(f.nextReviewDate) <= new Date());
+     
+      document.getElementById('due-count').textContent = `${dueCards.length} cards`;
+     
+      const container = document.getElementById('flashcards-container');
+      if (flashcards.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-slate-400 dark:text-slate-500 py-8 col-span-full">
+            <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+            </svg>
+            <p>No flashcards yet. Upload materials to generate flashcards!</p>
+          </div>
+        `;
+        return;
+      }
+     
+      container.innerHTML = flashcards.slice(0, 8).map(f => `
+        <div class="glass rounded-xl p-4 card-shadow">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs px-2 py-1 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400">${f.topic}</span>
+            <span class="text-xs ${new Date(f.nextReviewDate) <= new Date() ? 'text-red-500' : 'text-slate-400'}">
+              ${new Date(f.nextReviewDate) <= new Date() ? 'Due now' : 'Scheduled'}
+            </span>
+          </div>
+          <p class="text-sm text-slate-800 dark:text-white font-medium truncate">${f.questionText}</p>
+        </div>
+      `).join('');
+    }
+   
+    function startFlashcardStudy() {
+      const flashcards = allData.filter(d => d.type === 'flashcard');
+      if (flashcards.length === 0) {
+        showToast('No flashcards available!', 'warning');
+        return;
+      }
+     
+      // Prioritize due cards
+      const dueCards = flashcards.filter(f => new Date(f.nextReviewDate) <= new Date());
+      flashcardDeck = dueCards.length > 0 ? dueCards : flashcards;
+      flashcardDeck = flashcardDeck.sort(() => Math.random() - 0.5);
+      currentFlashcardIndex = 0;
+     
+      document.getElementById('flashcard-list').classList.add('hidden');
+      document.getElementById('flashcard-deck').classList.remove('hidden');
+      document.getElementById('flashcard-total').textContent = flashcardDeck.length;
+     
+      showFlashcard();
+    }
+   
+    function showFlashcard() {
+      const card = flashcardDeck[currentFlashcardIndex];
+      if (!card) {
+        showFlashcardList();
+        showToast('Study session complete!', 'success');
+        return;
+      }
+     
+      document.getElementById('flashcard-progress').textContent = currentFlashcardIndex + 1;
+      document.getElementById('flashcard-question').textContent = card.questionText;
+      document.getElementById('flashcard-answer').textContent = card.flashcardAnswer;
+     
+      isCardFlipped = false;
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+    }
+   
+    function flipCard() {
+      isCardFlipped = !isCardFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('flipped');
+    }
+   
+    async function markFlashcard(rating) {
+      const card = flashcardDeck[currentFlashcardIndex];
+     
+      if (window.dataSdk) {
+        const updatedCard = { ...card };
+       
+        // SM-2 inspired algorithm
+        if (rating === 'easy') {
+          updatedCard.easeFactor = Math.min(updatedCard.easeFactor + 0.15, 3);
+          updatedCard.interval = Math.round(updatedCard.interval * updatedCard.easeFactor);
+          updatedCard.masteryLevel = Math.min((updatedCard.masteryLevel || 0) + 1, 5);
+          addXP(5);
+        } else if (rating === 'medium') {
+          updatedCard.interval = Math.round(updatedCard.interval * updatedCard.easeFactor);
+          addXP(3);
+        } else {
+          updatedCard.easeFactor = Math.max(updatedCard.easeFactor - 0.2, 1.3);
+          updatedCard.interval = 1;
+          updatedCard.masteryLevel = Math.max((updatedCard.masteryLevel || 0) - 1, 0);
+          addXP(1);
+        }
+       
+        updatedCard.nextReviewDate = new Date(Date.now() + updatedCard.interval * 24 * 60 * 60 * 1000).toISOString();
+        updatedCard.lastAttemptAt = new Date().toISOString();
+       
+        await window.dataSdk.update(updatedCard);
+      }
+     
+      currentFlashcardIndex++;
+      showFlashcard();
+    }
+   
+    function showFlashcardList() {
+      document.getElementById('flashcard-deck').classList.add('hidden');
+      document.getElementById('flashcard-list').classList.remove('hidden');
+    }
+   
+    // Weak Topics / Drill Functions
+    function updateWeakTopics() {
+      const questions = allData.filter(d => d.type === 'question');
+      const topicStats = {};
+     
+      questions.forEach(q => {
+        if (!topicStats[q.topic]) {
+          topicStats[q.topic] = { correct: 0, total: 0 };
+        }
+        topicStats[q.topic].correct += q.timesCorrect || 0;
+        topicStats[q.topic].total += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+      });
+     
+      const weakTopics = Object.entries(topicStats)
+        .filter(([_, stats]) => stats.total > 0)
+        .map(([topic, stats]) => ({
+          topic,
+          accuracy: Math.round((stats.correct / stats.total) * 100)
+        }))
+        .filter(t => t.accuracy < 70)
+        .sort((a, b) => a.accuracy - b.accuracy);
+     
+      const container = document.getElementById('weak-topics-list');
+     
+      if (weakTopics.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-slate-400 dark:text-slate-500 py-8">
+            <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+            <p>Complete some quizzes to identify weak areas!</p>
+          </div>
+        `;
+        return;
+      }
+     
+      container.innerHTML = weakTopics.map(t => `
+        <div class="glass rounded-xl p-4 card-shadow flex items-center justify-between">
+          <div>
+            <h4 class="font-medium text-slate-800 dark:text-white">${t.topic}</h4>
+            <p class="text-sm text-slate-500 dark:text-slate-400">${t.accuracy}% accuracy</p>
+          </div>
+          <button onclick="drillTopic('${t.topic}')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-400 to-red-500 text-white font-medium hover:scale-105 transition-transform">
+            Drill Now
+          </button>
+        </div>
+      `).join('');
+    }
+   
+    function drillTopic(topic) {
+      document.getElementById('quiz-difficulty').value = 'all';
+      document.getElementById('quiz-topic').value = topic;
+      document.getElementById('quiz-count').value = '10';
+      navigateTo('quizzes');
+      startQuiz();
+    }
+   
+    // Reports Functions
+    function updateReports() {
+      const questions = allData.filter(d => d.type === 'question');
+     
+      let totalCorrect = 0;
+      let totalAttempts = 0;
+      const topicStats = {};
+     
+      questions.forEach(q => {
+        totalCorrect += q.timesCorrect || 0;
+        totalAttempts += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+       
+        if (!topicStats[q.topic]) {
+          topicStats[q.topic] = { correct: 0, total: 0 };
+        }
+        topicStats[q.topic].correct += q.timesCorrect || 0;
+        topicStats[q.topic].total += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+      });
+     
+      const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+     
+      // Update progress circle
+      const circle = document.getElementById('progress-circle');
+      const circumference = 2 * Math.PI * 45;
+      const offset = circumference - (accuracy / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+      document.getElementById('progress-percent').textContent = `${accuracy}%`;
+     
+      document.getElementById('report-questions-answered').textContent = questionsAnswered;
+      document.getElementById('report-study-sessions').textContent = studySessions;
+     
+      // Topic performance list
+      const performanceList = document.getElementById('topic-performance-list');
+      const topicsArray = Object.entries(topicStats);
+     
+      if (topicsArray.length === 0) {
+        performanceList.innerHTML = '<div class="text-center text-slate-400 dark:text-slate-500 py-4"><p class="text-sm">No performance data yet</p></div>';
+        return;
+      }
+     
+      performanceList.innerHTML = topicsArray.map(([topic, stats]) => {
+        const topicAccuracy = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+            <span class="font-medium text-slate-800 dark:text-white">${topic}</span>
+            <div class="flex items-center gap-2">
+              <div class="w-20 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div class="h-full ${topicAccuracy >= 70 ? 'bg-green-500' : topicAccuracy >= 40 ? 'bg-amber-500' : 'bg-red-500'}" style="width: ${topicAccuracy}%"></div>
+              </div>
+              <span class="text-sm font-medium ${topicAccuracy >= 70 ? 'text-green-500' : topicAccuracy >= 40 ? 'text-amber-500' : 'text-red-500'}">${topicAccuracy}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+   
+    function generateReport() {
+      const questions = allData.filter(d => d.type === 'question');
+      let totalCorrect = 0;
+      let totalAttempts = 0;
+      const topicStats = {};
+     
+      questions.forEach(q => {
+        totalCorrect += q.timesCorrect || 0;
+        totalAttempts += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+       
+        if (!topicStats[q.topic]) {
+          topicStats[q.topic] = { correct: 0, total: 0 };
+        }
+        topicStats[q.topic].correct += q.timesCorrect || 0;
+        topicStats[q.topic].total += (q.timesCorrect || 0) + (q.timesIncorrect || 0);
+      });
+     
+      const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
+     
+      // Generate text report
+      let report = `
+DOCUQUIZ LEARNING REPORT
+========================
+Generated: ${new Date().toLocaleDateString()}
+
+OVERALL STATISTICS
+------------------
+Total Questions Answered: ${questionsAnswered}
+Study Sessions Completed: ${studySessions}
+Overall Accuracy: ${accuracy}%
+Current Level: ${userLevel}
+Total XP Earned: ${userXP}
+
+TOPIC PERFORMANCE
+-----------------
+`;
+     
+      Object.entries(topicStats).forEach(([topic, stats]) => {
+        const topicAccuracy = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+        report += `${topic}: ${topicAccuracy}% (${stats.correct}/${stats.total})\n`;
+      });
+     
+      report += `
+RECOMMENDATIONS
+---------------
+`;
+     
+      const weakTopics = Object.entries(topicStats)
+        .filter(([_, stats]) => stats.total > 0 && (stats.correct / stats.total) < 0.7)
+        .map(([topic, _]) => topic);
+     
+      if (weakTopics.length > 0) {
+        report += `Focus on improving: ${weakTopics.join(', ')}\n`;
+      } else {
+        report += `Great progress! Keep practicing to maintain your skills.\n`;
+      }
+     
+      // Download as text file
+      const blob = new Blob([report], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DocuQuiz_Report_${new Date().toISOString().split('T')[0]}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+     
+      showToast('Report downloaded successfully!', 'success');
+    }
+   
+    // Initialize
+    function init() {
+      // Check for dark mode preference
+      if (localStorage.getItem('darkMode') === 'true' ||
+          (!localStorage.getItem('darkMode') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+      updateThemeIcons();
+     
+      // Initialize view
+      navigateTo('dashboard');
+    }
+   
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d36099e05f48030',t:'MTc3MjAxMDI5MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
